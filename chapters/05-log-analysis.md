@@ -1,12 +1,12 @@
-# Chapter 5: Reading the Logs
+# Chapter 5: Log Analysis
 
-[← Chapter 4](04-the-install-that-wouldnt.md) · [Back to README](../README.md) · [Next: Network Forensics →](06-network-forensics.md)
+[← Chapter 4](04-installation-failure.md) · [Back to README](../README.md) · [Next: Network Diagnostics →](06-network-diagnostics.md)
 
 ---
 
-This is where things turned. Instead of trying fix number 47, I went into my `%TEMP%` folder and pulled out the files the Office installer had been quietly writing the whole time.
+This was the turning point. Instead of trying another fix, I opened `%TEMP%` and collected the logs the Office installer had been writing during every attempt.
 
-## Where Office keeps its diary
+## Where Office writes its logs
 
 Every Click-to-Run install attempt writes logs to `%TEMP%`:
 
@@ -18,7 +18,7 @@ Every Click-to-Run install attempt writes logs to `%TEMP%`:
 %TEMP%\DESKTOP-XXXXXXX-20261112-1403.log   ← the Microsoft Store attempt
 ```
 
-Format: `COMPUTERNAME-YYYYMMDD-HHMM.log`. They're **UTF-16 text**, one event per line, mostly telemetry. Each is a few hundred KB, which is way too much to scroll through in Notepad (I tried; it was painful). Searching them with a script works much better.
+Format: `COMPUTERNAME-YYYYMMDD-HHMM.log`. They're **UTF-16 text**, one event per line, mostly telemetry. Each is a few hundred KB, too large to read in Notepad. Searching them with a script works much better.
 
 This is how I searched them (Linux/macOS or WSL):
 
@@ -82,18 +82,16 @@ Other Microsoft services in the same logs (configuration and experiment services
 
 To rule out my router and ISP, I switched the PC to my **phone's hotspot** and tried again.
 
-> "Still same problem with phone hotspot."
-
-Different network, same failure. Two possibilities:
+The failure was the same on a different network. Two possibilities:
 
 - **Something on my PC** is blocking that server. A trojan leftover? An activator's firewall rule?
 - **The server itself** isn't answering, for everyone or for my region.
 
-After Chapters 1 to 3, the first option felt *way* more likely. My brain had already decided the trojan did it. So I went deep into the PC's network stack.
+After Chapters 1 to 3, the first option seemed much more likely, and I had already settled on the trojan as the cause. So I investigated the PC's network stack in depth.
 
 ---
 
-## 🧠 Stop and think
+## Review questions
 
 1. You know exactly which host fails. What's the **cheapest possible test** to tell "my PC is blocking it" apart from "the server is down"?
 2. What evidence already pointed at the server instead of the PC?
@@ -101,11 +99,11 @@ After Chapters 1 to 3, the first option felt *way* more likely. My brain had alr
 <details>
 <summary><b>Answers</b></summary>
 
-1. **Open the same URL on a completely different device on a different network**, like a phone on mobile data, and **check the provider's status page or Downdetector**. Both take under a minute. I had the phone test in mind, but my PC investigation moved faster than it, and I didn't check the status page until the very end. 🙃
+1. **Open the same URL on a completely different device on a different network**, like a phone on mobile data, and **check the provider's status page or Downdetector**. Both take under a minute. I had the phone test in mind, but the PC investigation moved faster, and I did not check the status page until the end.
 2. It failed on **two different networks**, everything else from Microsoft worked, and the failure was a **timeout** (silence) rather than a refusal or a DNS block. Activator blocks usually show up as hosts-file entries (`0.0.0.0 ...`) or firewall rules, and both were already ruled out.
 
 </details>
 
 ---
 
-[← Chapter 4](04-the-install-that-wouldnt.md) · [Back to README](../README.md) · [Next: Network Forensics →](06-network-forensics.md)
+[← Chapter 4](04-installation-failure.md) · [Back to README](../README.md) · [Next: Network Diagnostics →](06-network-diagnostics.md)

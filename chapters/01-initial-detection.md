@@ -1,10 +1,10 @@
-# Chapter 1: The Alert
+# Chapter 1: Initial Detection
 
-[← Back to README](../README.md) · [Next: What It Really Was →](02-what-it-really-was.md)
+[← Back to README](../README.md) · [Next: Threat Assessment →](02-threat-assessment.md)
 
 ---
 
-It started the way these things always start: a red icon in Windows Security.
+The incident began with a Microsoft Defender alert in Windows Security.
 
 ```
 Virus & threat protection status
@@ -16,7 +16,7 @@ Trojan:Win32/Bearfoos.B!ml
 Action options:  (•) Quarantine   ( ) Remove   ( ) Allow on device
 ```
 
-I'd just run an **unofficial Office installer**. You can already see where this is going. My first question: **"Is this a real threat?"**
+I had just run an **unofficial Office installer**. The first question was whether the detection was a real threat.
 
 ## Reading the name
 
@@ -40,7 +40,7 @@ The checklist I worked through:
 
 And the immediate advice: **leave Quarantine selected**, and **don't choose "Allow on device"**.
 
-## The installer complains
+## A second error
 
 A few minutes later, the installer itself threw this:
 
@@ -54,15 +54,11 @@ Operation did not complete successfully because the file contains
 a virus or potentially unwanted software.
 ```
 
-And I, with full confidence, asked:
-
-> **"How can I allow the installation?"**
-
-Yeah. In hindsight, that's the one question you should never ask about a trojan alert. 🤡
+My first reaction was to look for a way to allow the installation. In hindsight, that is the wrong question to ask about a trojan alert.
 
 ## Why this second error mattered
 
-This is where I should have gotten a lot more serious, because this error changed the picture:
+This second error should have raised the severity, because it changed the picture:
 
 - **`is-XXXX.tmp`** is the temp folder used by Inno Setup, a common installer framework.
 - The installer wasn't installing Office. It was trying to launch **an embedded second-stage `.exe`** from a temp folder.
@@ -72,13 +68,11 @@ A legitimate installer doesn't usually hide a second executable in a temp folder
 
 You *can* allow a file (Protection history → **Allow on device**, or a temporary folder exclusion), but only when the source is verified, and never for anything from a crack, keygen, torrent or "free full version" site. The real questions were what the software was and where it came from.
 
-I ran the installer again anyway. Afterwards I couldn't find any new software installed, which is when it hit me:
-
-> **"It was for Microsoft Office."**
+I ran the installer again anyway. Afterwards no new software appeared, which confirmed that the package was not a genuine Office installer.
 
 ---
 
-## 🧠 Stop and think
+## Review questions
 
 1. The program was Microsoft Office, but it wasn't downloaded from Microsoft. What should that tell you about the "installer"?
 2. I ran it and **no Office appeared**. Good news or bad news?
@@ -95,4 +89,4 @@ I ran the installer again anyway. Afterwards I couldn't find any new software in
 
 ---
 
-[← Back to README](../README.md) · [Next: What It Really Was →](02-what-it-really-was.md)
+[← Back to README](../README.md) · [Next: Threat Assessment →](02-threat-assessment.md)

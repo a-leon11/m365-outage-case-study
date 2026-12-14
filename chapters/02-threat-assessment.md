@@ -1,14 +1,10 @@
-# Chapter 2: What It Really Was
+# Chapter 2: Threat Assessment
 
-[← Chapter 1](01-the-alert.md) · [Back to README](../README.md) · [Next: The Cleanup →](03-the-cleanup.md)
+[← Chapter 1](01-initial-detection.md) · [Back to README](../README.md) · [Next: Remediation and System Sweep →](03-remediation-and-sweep.md)
 
 ---
 
-I checked Task Manager, didn't see anything obviously evil, and declared victory:
-
-> "Yeah there's nothing suspicious, just a botched installation."
-
-Narrator: *it was not just a botched installation.*
+I checked Task Manager, saw nothing obviously malicious, and initially concluded it was a failed installation. That conclusion was premature.
 
 I wanted the leftover files gone. The places to look: Protection history, Downloads and `%temp%`. Good to know: **deleting the contents of `%temp%` is safe**: the contents, not the folder itself, and skip anything that's in use.
 
@@ -49,12 +45,12 @@ Affected items:
 file: C:\Users\<user>\AppData\Local\Temp\is-XXXXXXXXXX.tmp\MJ548\0000_Setup.exe
 ```
 
-Two lines in there were very much not the vibe:
+Two lines in that entry were significant:
 
 - **"This program is dangerous and executes commands from an attacker."** That isn't adware. It describes **backdoor behaviour**.
-- **"This threat or app has been allowed."** At some point I had clicked **Allow on device**. So the file may actually have run. Oops. 💀
+- **"This threat or app has been allowed."** At some point I had clicked **Allow on device**, so the file may actually have run.
 
-I chose **Actions → Remove** and dropped my earlier "I'm probably fine" take. With an *allowed* backdoor-type detection, the PC had to be treated as **possibly compromised**:
+I chose **Actions → Remove** and dropped my earlier assessment. With an *allowed* backdoor-type detection, the PC had to be treated as **possibly compromised**:
 
 1. **Change passwords now, from your phone**, starting with email and the Microsoft account, then banking, school and social accounts.
 2. **Sign out of all sessions** and turn on **two-factor authentication**.
@@ -62,25 +58,25 @@ I chose **Actions → Remove** and dropped my earlier "I'm probably fine" take. 
 4. Turn on **Potentially unwanted app blocking**, which Windows Security showed as off.
 5. If the offline scan finds more, or there are logins you don't recognise, **reset Windows**.
 
-The threat was deleted. Lesson learned: unofficial = untrusted, no matter how convincing the download page looks.
+The threat was deleted. Lesson: unofficial software is untrusted, however convincing the download page looks.
 
 ---
 
-## 🧠 Stop and think
+## Review questions
 
 1. Why is "allowed" so much worse than "quarantined"?
 2. Why change passwords from a **different device**?
-3. I now plan to install Office the legit way. What could go wrong?
+3. The next step is installing Office from the official source. What could go wrong?
 
 <details>
 <summary><b>Answers</b></summary>
 
 1. Quarantine means the file was stopped before or as it ran. "Allowed" means Defender was told to **let it run and not touch it again**. From that moment you can't assume it didn't execute.
 2. If an info-stealer or keylogger is still active, typing a new password on the infected PC just hands it over again.
-3. Nothing *should*. But keep this question in mind, because the answer to "why won't Office install now?" is going to look *very* connected to this trojan. Spoiler: it wasn't.
+3. Nothing should. Keep the question in mind, though: the install failure in Chapter 4 will look closely connected to this trojan, and it is not.
 
 </details>
 
 ---
 
-[← Chapter 1](01-the-alert.md) · [Back to README](../README.md) · [Next: The Cleanup →](03-the-cleanup.md)
+[← Chapter 1](01-initial-detection.md) · [Back to README](../README.md) · [Next: Remediation and System Sweep →](03-remediation-and-sweep.md)

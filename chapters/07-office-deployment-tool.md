@@ -1,6 +1,6 @@
-# Chapter 7: The Workaround
+# Chapter 7: Workaround: Office Deployment Tool
 
-[← Chapter 6](06-network-forensics.md) · [Back to README](../README.md) · [Next: Plot Twist →](08-plot-twist.md)
+[← Chapter 6](06-network-diagnostics.md) · [Back to README](../README.md) · [Next: Root Cause and Lessons Learned →](08-root-cause.md)
 
 ---
 
@@ -8,7 +8,7 @@ If one server won't answer, use a tool that doesn't need it.
 
 ## The Office Deployment Tool
 
-The **Office Deployment Tool (ODT)** is Microsoft's official command-line installer for IT departments. The useful difference here: to work out which Office version to install, it can read the list of available builds from a file on the **Office CDN** (`officecdn.microsoft.com`) instead of asking the release service that kept ghosting me.
+The **Office Deployment Tool (ODT)** is Microsoft's official command-line installer for IT departments. The useful difference here: to work out which Office version to install, it can read the list of available builds from a file on the **Office CDN** (`officecdn.microsoft.com`) instead of asking the release service that was not responding.
 
 The CDN was reachable the whole time.
 
@@ -47,7 +47,7 @@ I put this file in my `Downloads\ODT` folder ([`odt/configuration.xml`](../odt/c
 | Two `Language` entries | English plus Spanish. Change these to your own. |
 | `ExcludeApp Groove` / `Lync` | Leaves out the old OneDrive for Business sync app and Skype for Business |
 | `Display Level="Full"` | Shows the normal install window so you can watch progress |
-| `AUTOACTIVATE=0` | Lets you sign in and activate later. Useful when the sign-in services are having a bad day (foreshadowing, again). |
+| `AUTOACTIVATE=0` | Lets you sign in and activate later. Useful when the sign-in services are unavailable. |
 
 ## Step 3: get the tool and run it
 
@@ -60,9 +60,9 @@ cd "$env:USERPROFILE\Downloads\ODT"
 .\setup.exe /configure configuration.xml
 ```
 
-## "It just closed, I didn't get to see what happened"
+## The tool closed immediately
 
-The ODT window appeared and vanished within seconds. I assumed it was another L. Back to the logs, and a new one had been written:
+The ODT window appeared and closed within seconds, which looked like another failure. A new log had been written:
 
 ```text
 14:55:38  CabManager::DetermineCabName ... Platform:x64 -> v64.cab
@@ -91,9 +91,7 @@ We'll be done in just a moment.
 [■□□□□□□□□□□□□□□□]
 ```
 
-> **"Forget it, I think it's working!"**
-
-It was. 🎉 The ODT's `setup.exe` closing so fast wasn't a crash. It just hands off to the Click-to-Run service and exits.
+The install completed. The ODT's `setup.exe` closing so fast wasn't a crash. It just hands off to the Click-to-Run service and exits.
 
 ## After installing
 
@@ -102,7 +100,7 @@ It was. 🎉 The ODT's `setup.exe` closing so fast wasn't a crash. It just hands
 
 ---
 
-## 🧠 Stop and think
+## Review questions
 
 1. Why did the ODT succeed when the web installer, Store installer and all my retries failed?
 2. The workaround worked, but did I actually know *why* the server wasn't answering?
@@ -111,10 +109,10 @@ It was. 🎉 The ODT's `setup.exe` closing so fast wasn't a crash. It just hands
 <summary><b>Answers</b></summary>
 
 1. It took a **different path** to the same information. The web and Store installers depend on the release service (`mrodevicemgr`). The ODT can read the build list from the CDN's version catalogue. Same goal, different server.
-2. **Nope.** I'd only shown it wasn't my PC's fault. The *why* came from somewhere I should have looked first. See [Chapter 8](08-plot-twist.md).
+2. **No.** I had only shown that the cause was not on my PC. The *why* came from somewhere I should have looked first. See [Chapter 8](08-root-cause.md).
 
 </details>
 
 ---
 
-[← Chapter 6](06-network-forensics.md) · [Back to README](../README.md) · [Next: Plot Twist →](08-plot-twist.md)
+[← Chapter 6](06-network-diagnostics.md) · [Back to README](../README.md) · [Next: Root Cause and Lessons Learned →](08-root-cause.md)

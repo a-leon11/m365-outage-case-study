@@ -1,12 +1,12 @@
-# Chapter 6: Network Forensics
+# Chapter 6: Network Diagnostics
 
-[← Chapter 5](05-reading-the-logs.md) · [Back to README](../README.md) · [Next: The Workaround →](07-the-workaround.md)
+[← Chapter 5](05-log-analysis.md) · [Back to README](../README.md) · [Next: Workaround: Office Deployment Tool →](07-office-deployment-tool.md)
 
 ---
 
 My working theory: *something on this PC is blocking `mrodevicemgr.officeapps.live.com`.* This chapter is every PowerShell test I ran to prove or disprove it, with the real (anonymized) output. All of them only **read** settings, except the hosts-file experiment, which is clearly marked.
 
-> Run these in **PowerShell as Administrator**: Start → type *PowerShell* → right-click → **Run as administrator**. The window title must start with `Administrator:`. (Foreshadowing.)
+> Run these in **PowerShell as Administrator**: Start → type *PowerShell* → right-click → **Run as administrator**. The window title must start with `Administrator:`.
 
 ---
 
@@ -76,9 +76,9 @@ RemoteAddress                TcpTestSucceeded
 2603:1063:2001:529::365:ff1              True
 ```
 
-**Plot thickens:** `www.microsoft.com` works (over IPv6), there are no fake "black-hole" routes, and **the Office server accepts a TCP connection over IPv6** while refusing over IPv4.
+**A new lead:** `www.microsoft.com` works (over IPv6), there are no fake "black-hole" routes, and **the Office server accepts a TCP connection over IPv6** while refusing over IPv4.
 
-New theory: Windows (or the installer) picks the **broken IPv4 path**. Big if true.
+New theory: Windows (or the installer) picks the **broken IPv4 path**.
 
 ## Experiment: pin the server to its working IPv6 address ⚠️ (changes a file)
 
@@ -90,10 +90,10 @@ ipconfig /flushdns
 Test-NetConnection mrodevicemgr.officeapps.live.com -Port 443
 ```
 
-### Two mistakes I made along the way (you'll probably make them too)
+### Two mistakes worth avoiding
 
 1. **Pasted commands glued together.** I pasted several commands right after an earlier line, so PowerShell saw things like `Format-TableAdd-Content` and ran nothing. **Paste one line, press Enter, wait.**
-2. **Not running as admin.** `ipconfig /flushdns` answered *"The requested operation requires elevation."* Editing the hosts file needs an **Administrator** window. Skill issue, honestly.
+2. **Not running as admin.** `ipconfig /flushdns` answered *"The requested operation requires elevation."* Editing the hosts file needs an **Administrator** window.
 
 Done properly:
 
@@ -105,7 +105,7 @@ InterfaceAlias   : Wi-Fi
 TcpTestSucceeded : True
 ```
 
-**TCP worked!** I ran the installer again… and it **failed again with `0-2015 (2250)`.** 🫠 The new log showed the same timeout after about 16 seconds. The connection opened, but the HTTPS request still never got an answer.
+**TCP worked.** I ran the installer again, and it **failed again with `0-2015 (2250)`.** The new log showed the same timeout after about 16 seconds. The connection opened, but the HTTPS request still never got an answer.
 
 ## Test 3: a real HTTPS request (and a PowerShell trap)
 
@@ -129,7 +129,7 @@ Receive Segment Coalescing State    : enabled
       1492  ...  Wi-Fi
 ```
 
-> ⚠️ **The trap:** *"An unexpected error occurred on a receive"* in **Windows PowerShell 5.1** is the classic symptom of PowerShell using **TLS 1.0/1.1 by default**. Microsoft servers require TLS 1.2. My own test was lying to me. Caught it, fixed it.
+> ⚠️ **The trap:** *"An unexpected error occurred on a receive"* in **Windows PowerShell 5.1** is the classic symptom of PowerShell using **TLS 1.0/1.1 by default**. Microsoft servers require TLS 1.2. My own test was producing a misleading result.
 
 TCP auto-tuning "normal" and an MTU of 1492 (typical for PPPoE broadband) were both normal, so no tweak-tool damage there.
 
@@ -182,7 +182,7 @@ My conclusion: the server wasn't answering my PC over any route, so this was alm
 
 ---
 
-## 🧠 Stop and think
+## Review questions
 
 1. Why was the IPv6 TCP success misleading?
 2. Which single test in this chapter was the strongest evidence against "my PC is blocking it"?
@@ -197,4 +197,4 @@ My conclusion: the server wasn't answering my PC over any route, so this was alm
 
 ---
 
-[← Chapter 5](05-reading-the-logs.md) · [Back to README](../README.md) · [Next: The Workaround →](07-the-workaround.md)
+[← Chapter 5](05-log-analysis.md) · [Back to README](../README.md) · [Next: Workaround: Office Deployment Tool →](07-office-deployment-tool.md)

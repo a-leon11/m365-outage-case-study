@@ -1,83 +1,95 @@
-# The Trojan That Wasn't
+# Malware or Outage? Diagnosing Microsoft 365 Error 0-2015 (2250)
 
-### How I spent an afternoon hunting a trojan that was already gone, while the real culprit was a Microsoft outage
+### A troubleshooting case study: a real trojan, a misattributed install failure, and a Microsoft 365 service outage
 
-> One laptop, one sketchy Office download, one very real trojan alert, and about four hours of me being convinced my PC was still infected. Spoiler: the reason Office wouldn't install was on the other side of the internet. 💀
+This is a documented incident from my own Windows laptop. After removing a trojan that
+came with an unofficial Office installer, every official Microsoft 365 installer failed
+with error `0-2015 (2250)`. I assumed the malware had damaged the system and spent several
+hours investigating the PC. The actual cause was a Microsoft 365 service outage on the same
+day.
 
-This is a **troubleshooting case study from my own PC**. It covers every alert, every wrong guess, every PowerShell command and every result, written so you can follow along and **try to solve it before I do** (it's not hard to beat me here, ngl).
+The case study records every alert, hypothesis, PowerShell command and result, including
+the wrong turns. Each chapter ends with review questions, so it can be read as a
+troubleshooting exercise.
 
-I'm sharing it because the way I got it wrong is more useful than the fix itself. I missed the obvious thing for hours, and that's part of the story.
-
-If you're here because of **Microsoft 365 error `0-2015 (2250)`**, skip to the [toolkit](#the-toolkit).
-
----
-
-## TL;DR
-
-I installed Office from an **unofficial installer**. Bad idea. Microsoft Defender flagged **`Trojan:Win32/Bearfoos.B!ml`**. I cleaned it up and went to install Office the legit way, and **every official installer failed with `0-2015 (2250)`**. Obviously the trojan had broken something, right? So I went full detective mode: processes, startup items, temp folders, the hosts file, the firewall, routes, TLS settings, IPv4 vs IPv6. **Everything was clean.** The installer's own logs pointed at one Microsoft server that never answered. A workaround with the **Office Deployment Tool** finally installed Office. Only afterwards did I find out that **Microsoft was having a worldwide Microsoft 365 outage that same day** (incident **EX1550543**).
-
-The trojan was real. It just wasn't the reason Office wouldn't install. Two separate problems, one very confused me.
+If you are here because of **Microsoft 365 error `0-2015 (2250)`**, go to the
+[toolkit](#toolkit).
 
 ---
 
-## Read it as a story (or as an exercise)
+## Summary
 
-Each chapter ends with **🧠 Stop and think** questions. Try answering before you open the spoiler.
+| | |
+|---|---|
+| **Symptom 1** | Microsoft Defender flagged `Trojan:Win32/Bearfoos.B!ml` from an unofficial Office installer bundled with an activator. The detection had been set to *allowed*. |
+| **Response** | Threat removed, system swept for persistence (startup folders, app data and temp folders, installed apps, running processes). Nothing persistent found. |
+| **Symptom 2** | Every official Office installer (web and Microsoft Store) failed with `0-2015 (2250)`. |
+| **Initial hypothesis** | Damage left by the trojan or activator: hosts file, firewall rules, proxy, routes, TLS settings. |
+| **Evidence** | Installer logs showed an HTTP timeout (`0x80072ee2`) to one Microsoft server, `mrodevicemgr.officeapps.live.com`. The failure reproduced on a second network and in Chrome. Every local cause was ruled out. |
+| **Workaround** | The **Office Deployment Tool** reads the build list from the Office CDN instead of the failing service, and installed Microsoft 365 successfully. |
+| **Root cause** | A worldwide Microsoft 365 connectivity outage that day (incident **EX1550543**). The trojan and the install failure were unrelated. |
+| **Main lesson** | Check the provider's service status and read the installer logs before investigating the local machine. |
 
-| # | Chapter | What happens |
+---
+
+## Chapters
+
+| # | Chapter | Covers |
 |---|---|---|
-| 1 | [The Alert](chapters/01-the-alert.md) | Defender flags `Bearfoos.B!ml`, and my first instinct is to ask how to allow it. Great start. |
-| 2 | [What It Really Was](chapters/02-what-it-really-was.md) | The folder name gives it away, and I find out the threat had been *allowed*. |
-| 3 | [The Cleanup](chapters/03-the-cleanup.md) | Removing the threat and sweeping the whole PC, including a "suspicious" process that turned out to be Microsoft's own. |
-| 4 | [The Install That Wouldn't](chapters/04-the-install-that-wouldnt.md) | The legit installer fails with `0-2015 (2250)`. So do all the generic fixes. |
-| 5 | [Reading the Logs](chapters/05-reading-the-logs.md) | The installer's hidden logs name the real failure: a timeout to one server. |
-| 6 | [Network Forensics](chapters/06-network-forensics.md) | PowerShell, DNS, TCP, IPv4 vs IPv6, a hosts-file experiment, and a PowerShell 5.1 trap. |
-| 7 | [The Workaround](chapters/07-the-workaround.md) | The Office Deployment Tool takes a different road, and it works. |
-| 8 | [Plot Twist](chapters/08-plot-twist.md) | It was a Microsoft outage the whole time. What I should have done first. |
+| 1 | [Initial Detection](chapters/01-initial-detection.md) | Reading a Defender detection name, and what an embedded second-stage installer indicates |
+| 2 | [Threat Assessment](chapters/02-threat-assessment.md) | Identifying the source, and why an *allowed* detection means treating the PC as compromised |
+| 3 | [Remediation and System Sweep](chapters/03-remediation-and-sweep.md) | Checking persistence locations, and verifying a suspicious process before killing it |
+| 4 | [Installation Failure](chapters/04-installation-failure.md) | Error `0-2015 (2250)` and the standard fixes that did not work |
+| 5 | [Log Analysis](chapters/05-log-analysis.md) | Finding and decoding the Click-to-Run logs that name the failing server |
+| 6 | [Network Diagnostics](chapters/06-network-diagnostics.md) | DNS, TCP, IPv4 vs IPv6, proxy, firewall, routes, TLS and a PowerShell 5.1 pitfall |
+| 7 | [Workaround: Office Deployment Tool](chapters/07-office-deployment-tool.md) | Installing through a different service path |
+| 8 | [Root Cause and Lessons Learned](chapters/08-root-cause.md) | The outage, confirmation bias, and the order I should have worked in |
 
 ---
 
-## The 10 lessons I learned the hard way
+## Lessons learned
 
-1. **`!ml` in a Defender name means machine learning**: a behaviour-based guess. It *can* be a false positive, but a hit on an unofficial installer almost never is.
-2. **Never "Allow on device" for something you can't verify.** That one click turns a blocked threat into one that may have run.
-3. **If something ran, change your passwords from a different device.** Info-stealers take saved passwords and session cookies.
-4. **A random-looking `.exe` in `%TEMP%` isn't automatically malware.** The Microsoft Store runs installers under random names. Check the digital signature before you panic. (I panicked.)
-5. **Correlation isn't causation.** "Trojan happened, then Office broke" felt like one story. It was two.
-6. **Generic error codes hide real ones.** `0-2015 (2250)` told me nothing. The log said `HttpTransportError 0x80072ee2` to one specific host.
-7. **Office writes detailed logs to `%TEMP%`.** Read them *before* trying random fixes.
-8. **Test one variable at a time**: another network, IPv4 vs IPv6, a raw TCP connection vs a real HTTPS request, PowerShell vs a browser.
-9. **Windows PowerShell 5.1 doesn't use TLS 1.2 by default**, so your own test can lie to you.
-10. **Check the provider's status page first.** It would have saved me most of the afternoon. Big L.
+1. **`!ml` in a Defender detection name means a machine-learning detection.** It can be a false positive, but a detection on an unofficial installer rarely is.
+2. **Do not choose "Allow on device" for a file you cannot verify.** It turns a blocked threat into one that may have run.
+3. **If a threat may have run, change passwords from a different device.** Info-stealers collect saved passwords and session cookies.
+4. **A random-named `.exe` in `%TEMP%` is not automatically malware.** The Microsoft Store runs installers under random names. Check the digital signature first.
+5. **Correlation is not causation.** A security incident followed by a failure looked like one problem. It was two.
+6. **Generic error codes hide specific ones.** `0-2015 (2250)` said nothing; the log showed `HttpTransportError 0x80072ee2` against one host.
+7. **Office writes detailed logs to `%TEMP%`.** Read them before trying fixes.
+8. **Change one variable at a time:** network, IP version, raw TCP vs a real HTTPS request, PowerShell vs a browser.
+9. **Windows PowerShell 5.1 does not use TLS 1.2 by default,** so a test can report a failure that is not real.
+10. **Check the provider's status page first.** It would have resolved the install problem in minutes.
 
 ---
 
-## The toolkit
-
-If you just want to fix `0-2015 (2250)`:
+## Toolkit
 
 | File | What it does |
 |---|---|
-| [`scripts/Get-C2RLogErrors.ps1`](scripts/Get-C2RLogErrors.ps1) | Reads the Office installer logs in `%TEMP%` and tells you in plain English which server failed and why. **Read-only.** |
-| [`scripts/Test-OfficeConnectivity.ps1`](scripts/Test-OfficeConnectivity.ps1) | Tests the Office endpoints (DNS, TCP over IPv4 and IPv6, real HTTPS) and the usual local suspects: hosts file, WinHTTP proxy, firewall block rules, routes, TLS overrides. **Read-only.** |
-| [`scripts/session-commands.ps1`](scripts/session-commands.ps1) | Every PowerShell command I ran, in order, with comments and the results I got. |
-| [`odt/configuration.xml`](odt/configuration.xml) | The Office Deployment Tool config that installed Microsoft 365 when nothing else would. |
+| [`scripts/Get-C2RLogErrors.ps1`](scripts/Get-C2RLogErrors.ps1) | Reads the Office installer logs in `%TEMP%` and reports which server or step failed and why. **Read-only.** |
+| [`scripts/Test-OfficeConnectivity.ps1`](scripts/Test-OfficeConnectivity.ps1) | Tests the Office endpoints (DNS, TCP over IPv4 and IPv6, a real HTTPS request) and common local causes: hosts file, WinHTTP proxy, firewall block rules, routes, TLS overrides. **Read-only.** |
+| [`scripts/session-commands.ps1`](scripts/session-commands.ps1) | Every PowerShell command from the investigation, in order, with comments and results. |
+| [`odt/configuration.xml`](odt/configuration.xml) | The Office Deployment Tool configuration that installed Microsoft 365. |
 
-**Quick path:**
+**Recommended order for `0-2015 (2250)`:**
 
-1. Check **[Microsoft 365 Status](https://status.cloud.microsoft)** or Downdetector. Seriously, do this first. Learn from my pain.
+1. Check [Microsoft 365 Status](https://status.cloud.microsoft) or Downdetector.
 2. Run `powershell -ExecutionPolicy Bypass -File .\scripts\Get-C2RLogErrors.ps1`.
-3. If it reports a network timeout to `mrodevicemgr.officeapps.live.com`, either wait for Microsoft to fix it or install with the Office Deployment Tool ([Chapter 7](chapters/07-the-workaround.md)).
+3. If it reports a network timeout to `mrodevicemgr.officeapps.live.com`, wait for the service to recover or install with the Office Deployment Tool ([Chapter 7](chapters/07-office-deployment-tool.md)).
 
 ---
 
-## Privacy note
+## Privacy
 
-Usernames, computer names, machine and session IDs, IP addresses that identify my connection, accounts, school, ISP and personal apps are removed or replaced with placeholders such as `<user>` and `DESKTOP-XXXXXXX`. The name of the unofficial release is deliberately left out so this repo doesn't advertise it.
+Usernames, computer names, machine and session IDs, identifying IP addresses, accounts,
+school, ISP and personal applications are removed or replaced with placeholders such as
+`<user>` and `DESKTOP-XXXXXXX`. The name of the unofficial release is left out on purpose.
 
 ## Disclaimer
 
-This is one machine on one day. Your problem may have a different cause, and the logs will tell you which. Read any script before you run it. The two diagnostic scripts only read settings; nothing in them changes your system.
+This covers one machine on one day. Your failure may have a different cause, and the logs
+will show which. Read any script before running it. Both diagnostic scripts only read
+settings and change nothing.
 
 ## License
 
